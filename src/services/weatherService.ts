@@ -2416,14 +2416,33 @@ export interface LiveWeatherResult {
   isFromCache: boolean;
 }
 
+// °C gap between WeatherAPI and Open-Meteo above which WeatherAPI is treated as wrong
+// (only checked when no fresh AEMET sensor reading is available)
+const TEMP_DISAGREEMENT_THRESHOLD = 4;
+
+function openMeteoToLiveWeather(r: OpenMeteoConditionResult): LiveWeatherData {
+  return {
+    temperature: r.temperature ?? 0,
+    humidity: r.humidity ?? 0,
+    windSpeed: r.windSpeed ?? 0,
+    windGusts: r.windGusts,
+    weatherCode: r.weatherCode,
+    condition: r.condition,
+    conditionLabelKey: r.conditionLabelKey,
+    timestamp: new Date().toISOString(),
+  };
+}
+
 /**
  * Fetches current weather data using simplified architecture:
  * 1. WeatherAPI as PRIMARY source (condition, temp, wind, humidity)
  * 2. AEMET optionally ENRICHES with fresh sensor data (temp, humidity only)
- * 3. Open-Meteo as FALLBACK when WeatherAPI unavailable
- * 4. Cache as final fallback
+ * 3. Without fresh AEMET: sanity check against Open-Meteo — if temperatures differ by
+ *    TEMP_DISAGREEMENT_THRESHOLD or more, Open-Meteo's reading replaces WeatherAPI's
+ * 4. Open-Meteo as FALLBACK when WeatherAPI unavailable
+ * 5. Cache as final fallback
  *
- * NO cross-validation between sources - trust WeatherAPI for conditions.
+ * Otherwise no cross-validation between sources - trust WeatherAPI for conditions.
  *
  * @param lat Latitude
  * @param lon Longitude
@@ -2455,6 +2474,7 @@ export async function fetchLiveWeather(
   // ─── PRIMARY: WeatherAPI ───────────────────────────────────────────────────
   let weatherData: LiveWeatherData | null = null;
   let dataSource = '';
+  let hasFreshAemet = false;
 
   const weatherAPIData = await fetchWeatherAPICondition(lat, lon);
 
@@ -2497,11 +2517,30 @@ export async function fetchLiveWeather(
             timestamp: aemetResult.timestamp,
           };
           dataSource = 'WeatherAPI + AEMET';
+          hasFreshAemet = true;
         } else {
           const ageHours = Math.round(observationAge / 3600000 * 10) / 10;
           console.log(`[AEMET] Skipping stale sensor data (${ageHours}h old)`);
         }
       }
+    }
+  }
+
+  // ─── SANITY CHECK: WeatherAPI vs Open-Meteo (no AEMET sensor to anchor) ───
+  // WeatherAPI's model can be badly off for a point (e.g. Los Cristianos 04.12.2026:
+  // 12°C + "patchy rain" while it was ~18°C and clear). Fresh AEMET readings normally
+  // mask that; without them, a large temperature gap means WeatherAPI is unreliable
+  // here right now, so use Open-Meteo's whole reading instead.
+  if (weatherData && !hasFreshAemet) {
+    const openMeteoData = await fetchOpenMeteoCondition(lat, lon);
+
+    if (
+      openMeteoData?.temperature !== undefined &&
+      Math.abs(openMeteoData.temperature - weatherData.temperature) >= TEMP_DISAGREEMENT_THRESHOLD
+    ) {
+      console.warn(`[Live] WeatherAPI ${weatherData.temperature}°C vs Open-Meteo ${openMeteoData.temperature}°C — using Open-Meteo`);
+      dataSource = 'Open-Meteo (WeatherAPI disagreed)';
+      weatherData = openMeteoToLiveWeather(openMeteoData);
     }
   }
 
@@ -2512,16 +2551,7 @@ export async function fetchLiveWeather(
 
     if (openMeteoData) {
       dataSource = 'Open-Meteo';
-      weatherData = {
-        temperature: openMeteoData.temperature ?? 0,
-        humidity: openMeteoData.humidity ?? 0,
-        windSpeed: openMeteoData.windSpeed ?? 0,
-        windGusts: openMeteoData.windGusts,
-        weatherCode: openMeteoData.weatherCode,
-        condition: openMeteoData.condition,
-        conditionLabelKey: openMeteoData.conditionLabelKey,
-        timestamp: new Date().toISOString(),
-      };
+      weatherData = openMeteoToLiveWeather(openMeteoData);
     }
   }
 
