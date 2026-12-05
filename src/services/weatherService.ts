@@ -2315,6 +2315,21 @@ function mapWeatherAPICode(
     return { condition: 'stormy', labelKey: 'thunderstormHail' };
   }
 
+  // Unknown/unmapped codes (e.g. 1021 "Dust storm" — La Restinga 05.12.2026, cloud 7%
+  // shown as overcast): classify by cloud cover. Dust itself has its own Calima alert.
+  if (cloud !== undefined) {
+    if (cloud < 20) {
+      return isNight
+        ? { condition: 'clear-night', labelKey: 'clearNight' }
+        : { condition: 'sunny', labelKey: 'clearSky' };
+    }
+    if (cloud < 70) {
+      return isNight
+        ? { condition: 'partly-cloudy-night', labelKey: 'partlyCloudyNight' }
+        : { condition: 'partly-sunny', labelKey: 'partlyCloudy' };
+    }
+  }
+
   // Default: cloudy
   return { condition: 'cloudy', labelKey: 'overcast' };
 }
