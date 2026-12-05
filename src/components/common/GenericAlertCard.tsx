@@ -174,7 +174,7 @@ export function GenericAlertCard({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: spacing.md,
+    marginBottom: 12,
   },
   container: {
     borderRadius: glassTokens.borderRadius,

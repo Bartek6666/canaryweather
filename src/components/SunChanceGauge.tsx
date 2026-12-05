@@ -13,6 +13,8 @@ interface SunChanceGaugeProps {
   isLoading?: boolean;
   onInfoPress?: () => void;
   selectedMonth?: number;
+  /** Extra content shown at the bottom of the card, under the gauge (e.g. avg temperatures) */
+  footer?: React.ReactNode;
 }
 
 // Gauge dimensions
@@ -61,7 +63,7 @@ const MONTH_KEYS = [
   'july', 'august', 'september', 'october', 'november', 'december'
 ];
 
-export function SunChanceGauge({ percentage, confidence, isLoading = false, onInfoPress, selectedMonth }: SunChanceGaugeProps) {
+export function SunChanceGauge({ percentage, confidence, isLoading = false, onInfoPress, selectedMonth, footer }: SunChanceGaugeProps) {
   const { t } = useTranslation();
   const progressAnim = useRef(new Animated.Value(0)).current;
   const [displayedPercentage, setDisplayedPercentage] = useState(0);
@@ -278,13 +280,15 @@ export function SunChanceGauge({ percentage, confidence, isLoading = false, onIn
           </View>
         </View>
       </View>
+
+      {footer && <View style={styles.footer}>{footer}</View>}
     </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: spacing.md,
+    marginBottom: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -337,6 +341,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     color: light.colors.textMuted,
     marginTop: spacing.xs,
+  },
+  footer: {
+    alignSelf: 'stretch',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(0, 0, 0, 0.08)',
   },
   loadingContainer: {
     width: SIZE,
