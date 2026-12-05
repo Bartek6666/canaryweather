@@ -792,9 +792,15 @@ export default function SearchScreen({ navigation }: Props) {
 
   const [selectedIsland, setSelectedIsland] = useState<string | null>(null);
 
+  // Closing the places drawer takes the user back to the top (search + location)
+  const closePlaces = useCallback(() => {
+    setSelectedIsland(null);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
+
   const handleSelectIsland = useCallback((islandKey: string) => {
     if (selectedIsland === islandKey) {
-      setSelectedIsland(null);
+      closePlaces();
       return;
     }
 
@@ -802,7 +808,7 @@ export default function SearchScreen({ navigation }: Props) {
     trackIsland(t(`islands.${islandKey}`));
 
     setSelectedIsland(islandKey);
-  }, [selectedIsland, trackIsland, t]);
+  }, [selectedIsland, trackIsland, t, closePlaces]);
 
   // Scroll the expanded places section into view once it has mounted. Driven by a
   // short timeout (not onLayout) so the ScrollView content size has grown first —
@@ -1074,7 +1080,7 @@ export default function SearchScreen({ navigation }: Props) {
                               <Text style={styles.placesTitle}>{t(`islands.${selectedIsland}`)} - {t('search.popularPlaces')}</Text>
                               <TouchableOpacity
                                 style={styles.placesCloseBtn}
-                                onPress={() => setSelectedIsland(null)}
+                                onPress={closePlaces}
                               >
                                 <Ionicons name="close" size={20} color={light.colors.textSecondary} />
                               </TouchableOpacity>
