@@ -391,7 +391,6 @@ export default function ResultScreen({ navigation, route }: Props) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef<any>(null);
   // Y offset of the sun-chance gauge within the scroll content (for the month-select scroll loop)
-  const gaugeOffsetY = useRef(0);
 
   // Live weather state
   const [liveData, setLiveData] = useState<LiveWeatherData | null>(null);
@@ -427,15 +426,14 @@ export default function ResultScreen({ navigation, route }: Props) {
   // Weather discrepancy state (when nearby station shows different conditions)
   const [weatherDiscrepancy, setWeatherDiscrepancy] = useState<WeatherValidationResult | null>(null);
 
-  // Handle month selection — always scroll to the Sun Chance gauge so the month
-  // chips stay visible right below it (the "information loop")
+  // Handle month selection — scroll back to the top so LIVE and the Sun Chance card
+  // for the new month are visible
   const handleMonthSelect = useCallback((month: number) => {
     setSelectedMonth(month);
     setTimeout(() => {
       if (scrollViewRef.current) {
         const scrollView = scrollViewRef.current.getScrollResponder?.() || scrollViewRef.current;
-        // Small top margin so the gauge isn't glued to the header
-        scrollView.scrollTo?.({ y: Math.max(gaugeOffsetY.current - 24, 0), animated: true });
+        scrollView.scrollTo?.({ y: 0, animated: true });
       }
     }, 150);
   }, []);
@@ -1013,48 +1011,33 @@ export default function ResultScreen({ navigation, route }: Props) {
           </View>
         )}
 
-        {/* ── 2. Wskaźnik słońca ───────────────────────────────────────────── */}
+        {/* ── 2. Wskaźnik słońca + średnie temperatury max / min (na dole karty) ── */}
         {(isLoading || (sunChanceResult && sunChanceResult.total_days > 0)) && (
-          <View onLayout={(e) => { gaugeOffsetY.current = e.nativeEvent.layout.y; }}>
-            <SunChanceGauge
-              percentage={sunChanceResult?.sun_chance ?? 0}
-              confidence={sunChanceResult?.confidence ?? 'low'}
-              isLoading={isLoading}
-              onInfoPress={() => setShowSunChanceModal(true)}
-              selectedMonth={selectedMonth}
-            />
-          </View>
+          <SunChanceGauge
+            percentage={sunChanceResult?.sun_chance ?? 0}
+            confidence={sunChanceResult?.confidence ?? 'low'}
+            isLoading={isLoading}
+            onInfoPress={() => setShowSunChanceModal(true)}
+            selectedMonth={selectedMonth}
+            footer={currentStats && currentStats.total_days > 0 && !isLoading ? (
+              <View style={styles.tempCardRow}>
+                <View style={styles.tempCardHalf}>
+                  <MaterialCommunityIcons name="thermometer-high" size={28} color={light.colors.tempHot} />
+                  <Text style={styles.tempLabel}>{t('result.avgMax')}</Text>
+                  <Text style={[styles.tempValue, styles.tempValueHigh]} numberOfLines={1} adjustsFontSizeToFit>{currentStats.avg_tmax.toFixed(1)}°C</Text>
+                </View>
+                <View style={styles.tempDivider} />
+                <View style={styles.tempCardHalf}>
+                  <MaterialCommunityIcons name="thermometer-low" size={28} color={light.colors.tempCold} />
+                  <Text style={styles.tempLabel}>{t('result.avgMin')}</Text>
+                  <Text style={[styles.tempValue, styles.tempValueLow]} numberOfLines={1} adjustsFontSizeToFit>{currentStats.avg_tmin.toFixed(1)}°C</Text>
+                </View>
+              </View>
+            ) : undefined}
+          />
         )}
 
-        {/* ── 3. Selektor miesięcy (tuż pod wskaźnikiem — pętla informacyjna) ─ */}
-        <View style={styles.monthSelector}>
-          {MONTH_KEYS.map((monthKey, i) => (
-            <TouchableOpacity key={i} style={[styles.monthBtn, selectedMonth === i + 1 && styles.monthBtnActive]} onPress={() => handleMonthSelect(i + 1)}>
-              <Text style={[styles.monthBtnText, selectedMonth === i + 1 && styles.monthBtnTextActive]}>{t(`monthsShort.${monthKey}`)}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* ── 4. Statystyki: średnia temperatura max / min (jeden kafelek) ── */}
-        {currentStats && currentStats.total_days > 0 && !isLoading && (
-          <GlassCard scheme="light" style={styles.tempCard} delay={200}>
-            <View style={styles.tempCardRow}>
-              <View style={styles.tempCardHalf}>
-                <MaterialCommunityIcons name="thermometer-high" size={28} color={light.colors.tempHot} />
-                <Text style={styles.tempLabel}>{t('result.avgMax')}</Text>
-                <Text style={[styles.tempValue, styles.tempValueHigh]} numberOfLines={1} adjustsFontSizeToFit>{currentStats.avg_tmax.toFixed(1)}°C</Text>
-              </View>
-              <View style={styles.tempDivider} />
-              <View style={styles.tempCardHalf}>
-                <MaterialCommunityIcons name="thermometer-low" size={28} color={light.colors.tempCold} />
-                <Text style={styles.tempLabel}>{t('result.avgMin')}</Text>
-                <Text style={[styles.tempValue, styles.tempValueLow]} numberOfLines={1} adjustsFontSizeToFit>{currentStats.avg_tmin.toFixed(1)}°C</Text>
-              </View>
-            </View>
-          </GlassCard>
-        )}
-
-        {/* ── 5. Kafelki: szansa na wiatr / deszcz (obok siebie, z mini-wskaźnikiem) ── */}
+        {/* ── 3. Kafelki: szansa na wiatr / deszcz (obok siebie, z mini-wskaźnikiem) ── */}
         {interpolatedStats && interpolatedStats.stats.total_days > 0 && !isLoading && (
           <View style={styles.ctaSection}>
             <ClickableGlassCard
@@ -1106,14 +1089,22 @@ export default function ResultScreen({ navigation, route }: Props) {
           </View>
         )}
 
+        {/* ── 4. Selektor miesięcy (pod kafelkami; wybór przewija na górę) ── */}
+        <View style={styles.monthSelector}>
+          {MONTH_KEYS.map((monthKey, i) => (
+            <TouchableOpacity key={i} style={[styles.monthBtn, selectedMonth === i + 1 && styles.monthBtnActive]} onPress={() => handleMonthSelect(i + 1)}>
+              <Text style={[styles.monthBtnText, selectedMonth === i + 1 && styles.monthBtnTextActive]}>{t(`monthsShort.${monthKey}`)}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {/* ── 5. Najsłoneczniejsze tygodnie ────────────────────────────────── */}
         {bestWeeks.length > 0 && !isLoading && (
           <View style={styles.bestTimeSection}>
             <View style={styles.bestTimeHeader}>
               <MaterialCommunityIcons name="trophy" size={22} color={light.colors.accentDeep} />
-              <Text style={styles.bestTimeTitle}>{t('result.bestTimeToVisit')}</Text>
+              <Text style={styles.bestTimeTitle}>{t('result.top3Weeks')}</Text>
             </View>
-            <Text style={styles.bestTimeSubtitle}>{t('result.top3Weeks')}</Text>
             {bestWeeks.map((week, index) => (
               <BestTimeCard key={week.weekStart} week={week} rank={index} delay={1000 + index * 100} />
             ))}
@@ -1194,8 +1185,8 @@ const styles = StyleSheet.create({
   monthSelector: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    // chips already carry marginBottom sm (8) → 8 + 8 = 16, same as other sections
-    marginBottom: spacing.sm,
+    // chips already carry marginBottom sm (8) → 8 + 4 = 12, same as other sections
+    marginBottom: spacing.xs,
     justifyContent: 'space-between',
   },
   // FIGMA: STYLE_TARGET — Month chip (bg, radius, padding)
@@ -1215,7 +1206,6 @@ const styles = StyleSheet.create({
   monthBtnActive: { backgroundColor: light.colors.primary, borderColor: light.colors.primary },
   monthBtnText: { fontSize: 13, fontFamily: fonts.semibold, color: light.colors.textSecondary },
   monthBtnTextActive: { color: '#FFFFFF', fontFamily: fonts.bold },
-  tempCard: { marginBottom: spacing.md },
   tempCardRow: { flexDirection: 'row', alignItems: 'center' },
   tempCardHalf: { flex: 1, padding: spacing.md, alignItems: 'center' },
   tempDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: spacing.md, backgroundColor: 'rgba(0, 0, 0, 0.08)' },
@@ -1225,7 +1215,7 @@ const styles = StyleSheet.create({
   tempValueHigh: { color: light.colors.tempHot },
   tempValueLow: { color: light.colors.tempCold },
   // ── Tiles: szansa na wiatr / deszcz (side by side, each with a mini gauge) ──
-  ctaSection: { flexDirection: 'row', gap: spacing.sm },
+  ctaSection: { flexDirection: 'row', gap: spacing.sm, marginBottom: 12 },
   ctaButton: { flex: 1 },
   ctaTileInner: {
     alignItems: 'center',
@@ -1249,7 +1239,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1.2,
   },
-  historySection: { marginTop: spacing.sm },
+  // last best-week card leaves 8 → 8 + 16 = 24, same as above the sunniest-weeks heading
+  historySection: { marginTop: spacing.md },
   historyHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   historyTitle: {
     ...typography.h3,
@@ -1372,15 +1363,16 @@ const styles = StyleSheet.create({
     color: light.colors.tempCold,
   },
   bottomSpacer: { height: 40 },
-  bestTimeSection: { marginTop: spacing.md },
-  bestTimeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
+  // month chips above leave 12 (8 + 4) + 12 here = 24 — a section heading needs more air than a card
+  bestTimeSection: { marginTop: 12 },
+  bestTimeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   bestTimeTitle: {
     ...typography.h3,
     fontFamily: fonts.bold,
     color: light.colors.textPrimary,
     marginLeft: spacing.sm,
+    flexShrink: 1,
   },
-  bestTimeSubtitle: { ...typography.label, fontFamily: fonts.regular, color: light.colors.textSecondary, marginBottom: spacing.md, marginLeft: 30 },
   // FIGMA: STYLE_TARGET — Best time card (glassmorphism)
   bestTimeCard: { marginBottom: spacing.sm },
   bestTimeCardInner: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
@@ -1395,7 +1387,7 @@ const styles = StyleSheet.create({
   // ─── LIVE WEATHER CARD (Figma Glassmorphism) ─────────────────────────────────
   // FIGMA: STYLE_TARGET — LiveWeatherCard
   liveCard: {
-    marginBottom: spacing.md,
+    marginBottom: 12,
   },
   liveCardInner: {
     padding: liveCard.padding,
@@ -1532,7 +1524,7 @@ const styles = StyleSheet.create({
     color: light.colors.textMuted,
   },
   cacheIndicator: {
-    marginBottom: spacing.md,
+    marginBottom: 12,
   },
   cacheIndicatorInner: {
     flexDirection: 'row',
@@ -1549,7 +1541,7 @@ const styles = StyleSheet.create({
   },
   // Weather discrepancy info (nearby station has different conditions)
   discrepancyWarning: {
-    marginBottom: spacing.md,
+    marginBottom: 12,
     backgroundColor: 'rgba(100, 181, 246, 0.15)',
     borderRadius: borderRadius.lg,
     borderWidth: 1,
