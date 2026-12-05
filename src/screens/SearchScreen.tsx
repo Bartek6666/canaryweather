@@ -1064,44 +1064,45 @@ export default function SearchScreen({ navigation }: Props) {
                           </TouchableOpacity>
                         ))}
                       </View>
+
+                      {/* Places drawer opens right under the region it belongs to */}
+                      {selectedIsland && region.islands.some(i => i.key === selectedIsland) && (
+                        <View ref={placesRef}>
+                        <GlassCard scheme="light" style={styles.placesContainer} delay={0}>
+                          <View style={styles.placesContainerInner}>
+                            <View style={styles.placesHeader}>
+                              <Text style={styles.placesTitle}>{t(`islands.${selectedIsland}`)} - {t('search.popularPlaces')}</Text>
+                              <TouchableOpacity
+                                style={styles.placesCloseBtn}
+                                onPress={() => setSelectedIsland(null)}
+                              >
+                                <Ionicons name="close" size={20} color={light.colors.textSecondary} />
+                              </TouchableOpacity>
+                            </View>
+                            <View style={styles.placesGrid}>
+                              {allIslands.find(i => i.key === selectedIsland)?.places.map((place, index) => (
+                                <TouchableOpacity
+                                  key={place.name}
+                                  activeOpacity={0.8}
+                                  onPress={() => handleSelectPlace(place.stationId, place.name, t(`islands.${selectedIsland}`), place.coords)}
+                                >
+                                  <GlassCard scheme="light" style={styles.placeItem} variant="subtle" delay={200 + index * 100}>
+                                    <View style={styles.placeItemInner}>
+                                      <View style={styles.placeItemIconCircle}>
+                                        <Ionicons name="location" size={18} color={light.colors.primary} />
+                                      </View>
+                                      <Text style={styles.placeItemName} numberOfLines={2}>{place.name}</Text>
+                                    </View>
+                                  </GlassCard>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          </View>
+                        </GlassCard>
+                        </View>
+                      )}
                     </View>
                   ))}
-
-                  {selectedIsland && (
-                    <View ref={placesRef}>
-                    <GlassCard scheme="light" style={styles.placesContainer} delay={0}>
-                      <View style={styles.placesContainerInner}>
-                        <View style={styles.placesHeader}>
-                          <Text style={styles.placesTitle}>{t(`islands.${selectedIsland}`)} - {t('search.popularPlaces')}</Text>
-                          <TouchableOpacity
-                            style={styles.placesCloseBtn}
-                            onPress={() => setSelectedIsland(null)}
-                          >
-                            <Ionicons name="close" size={20} color={light.colors.textSecondary} />
-                          </TouchableOpacity>
-                        </View>
-                        <View style={styles.placesGrid}>
-                          {allIslands.find(i => i.key === selectedIsland)?.places.map((place, index) => (
-                            <TouchableOpacity
-                              key={place.name}
-                              activeOpacity={0.8}
-                              onPress={() => handleSelectPlace(place.stationId, place.name, t(`islands.${selectedIsland}`), place.coords)}
-                            >
-                              <GlassCard scheme="light" style={styles.placeItem} variant="subtle" delay={200 + index * 100}>
-                                <View style={styles.placeItemInner}>
-                                  <View style={styles.placeItemIconCircle}>
-                                    <Ionicons name="location" size={18} color={light.colors.primary} />
-                                  </View>
-                                  <Text style={styles.placeItemName} numberOfLines={2}>{place.name}</Text>
-                                </View>
-                              </GlassCard>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
-                      </View>
-                    </GlassCard>
-                    </View>
-                  )}
                   </>
                   )}
                 </View>
