@@ -1011,7 +1011,16 @@ export default function ResultScreen({ navigation, route }: Props) {
           </View>
         )}
 
-        {/* ── 2. Wskaźnik słońca + średnie temperatury max / min (na dole karty) ── */}
+        {/* ── 2. Selektor miesięcy (między LIVE a kartą słońca; wybór przewija na górę) ── */}
+        <View style={styles.monthSelector}>
+          {MONTH_KEYS.map((monthKey, i) => (
+            <TouchableOpacity key={i} style={[styles.monthBtn, selectedMonth === i + 1 && styles.monthBtnActive]} onPress={() => handleMonthSelect(i + 1)}>
+              <Text style={[styles.monthBtnText, selectedMonth === i + 1 && styles.monthBtnTextActive]}>{t(`monthsShort.${monthKey}`)}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* ── 3. Wskaźnik słońca + średnie temperatury max / min (na dole karty) ── */}
         {(isLoading || (sunChanceResult && sunChanceResult.total_days > 0)) && (
           <SunChanceGauge
             percentage={sunChanceResult?.sun_chance ?? 0}
@@ -1037,7 +1046,7 @@ export default function ResultScreen({ navigation, route }: Props) {
           />
         )}
 
-        {/* ── 3. Kafelki: szansa na wiatr / deszcz (obok siebie, z mini-wskaźnikiem) ── */}
+        {/* ── 4. Kafelki: szansa na wiatr / deszcz (obok siebie, z mini-wskaźnikiem) ── */}
         {interpolatedStats && interpolatedStats.stats.total_days > 0 && !isLoading && (
           <View style={styles.ctaSection}>
             <ClickableGlassCard
@@ -1088,15 +1097,6 @@ export default function ResultScreen({ navigation, route }: Props) {
             </ClickableGlassCard>
           </View>
         )}
-
-        {/* ── 4. Selektor miesięcy (pod kafelkami; wybór przewija na górę) ── */}
-        <View style={styles.monthSelector}>
-          {MONTH_KEYS.map((monthKey, i) => (
-            <TouchableOpacity key={i} style={[styles.monthBtn, selectedMonth === i + 1 && styles.monthBtnActive]} onPress={() => handleMonthSelect(i + 1)}>
-              <Text style={[styles.monthBtnText, selectedMonth === i + 1 && styles.monthBtnTextActive]}>{t(`monthsShort.${monthKey}`)}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
         {/* ── 5. Najsłoneczniejsze tygodnie ────────────────────────────────── */}
         {bestWeeks.length > 0 && !isLoading && (
@@ -1363,7 +1363,7 @@ const styles = StyleSheet.create({
     color: light.colors.tempCold,
   },
   bottomSpacer: { height: 40 },
-  // month chips above leave 12 (8 + 4) + 12 here = 24 — a section heading needs more air than a card
+  // Wind/Rain tiles above leave 12 + 12 here = 24 — a section heading needs more air than a card
   bestTimeSection: { marginTop: 12 },
   bestTimeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   bestTimeTitle: {
