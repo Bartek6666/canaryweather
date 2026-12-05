@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sunly",
     "slug": "canaryweather",
-    "version": "1.5.5",
+    "version": "1.5.6",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -27,7 +27,7 @@
       }
     },
     "android": {
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0052D4"
