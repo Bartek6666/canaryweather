@@ -94,4 +94,35 @@ describe('fetchLiveWeather sanity check (no fresh AEMET)', () => {
 
     expect(result?.data.temperature).toBe(12);
   });
+
+  it('stops waiting for a hanging AEMET server after 4 seconds', async () => {
+    mockFetch({
+      weatherApi: weatherApiResponse(17, 1000),
+      openMeteo: openMeteoResponse(18, 1),
+    });
+    const respond = global.fetch;
+    global.fetch = jest.fn((url: string, init?: RequestInit) =>
+      url.includes('aemet.es')
+        ? new Promise((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+          })
+        : respond(url, init)
+    ) as unknown as typeof fetch;
+
+    jest.useFakeTimers();
+    try {
+      let result: Awaited<ReturnType<FetchLiveWeather>> | undefined;
+      fetchLiveWeather(28.1119, -16.7256, 'C419X', true).then((r) => {
+        result = r;
+      });
+
+      await jest.advanceTimersByTimeAsync(3900);
+      expect(result).toBeUndefined();
+
+      await jest.advanceTimersByTimeAsync(200);
+      expect(result?.data.temperature).toBe(17);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

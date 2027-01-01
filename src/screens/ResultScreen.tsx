@@ -567,6 +567,8 @@ export default function ResultScreen({ navigation, route }: Props) {
           setLiveData(resultData);
           setIsFromCache(resultIsFromCache);
           setLiveError(false);
+          // Show the card now; the nearby-station check below can take seconds when AEMET is slow
+          setIsLoadingLive(false);
 
           // Validate weather with nearby station (detect discrepancies like Tuineje problem)
           // Only validate on fresh data, not cached, and not interpolated
