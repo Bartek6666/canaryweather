@@ -2036,6 +2036,10 @@ interface AemetObservation {
   pres?: number;      // Pressure (hPa)
 }
 
+// AEMET only enriches the live card, so don't keep the user waiting when its server hangs
+// (31.12.2026: connections timed out instead of returning an error).
+const AEMET_LIVE_TIMEOUT_MS = 4000;
+
 /**
  * Fetches live weather data directly from AEMET API
  * Returns the most recent observation for a given station
@@ -2045,7 +2049,7 @@ async function fetchAemetLiveWeather(
   stationId: string
 ): Promise<{ data: LiveWeatherData; timestamp: string } | null> {
   const endpoint = `https://opendata.aemet.es/opendata/api/observacion/convencional/datos/estacion/${stationId}`;
-  const observations = await fetchAemetWithDataUrl<AemetObservation[]>(endpoint, '[AEMET]', 10000);
+  const observations = await fetchAemetWithDataUrl<AemetObservation[]>(endpoint, '[AEMET]', AEMET_LIVE_TIMEOUT_MS);
 
   if (!observations || observations.length === 0) {
     console.warn('[AEMET] No observations available');
